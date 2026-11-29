@@ -2,132 +2,231 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Act 647: 3D Veterinary Law 1v1 Battle Arena</title>
+  <title>Act 647: 3D Pokémon-Style Veterinary Law Battle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Segoe+UI:wght@600;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background: #070b14; color: #f8fafc; margin: 0; padding: 12px; display: flex; justify-content: center; }
-    .game-wrapper { width: 100%; max-width: 980px; background: #0f172a; border: 3px solid #38bdf8; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+    .game-wrapper { width: 100%; max-width: 980px; background: #0f172a; border: 3px solid #38bdf8; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.85); }
     
     /* Top Header */
     .top-bar { background: linear-gradient(90deg, #0f172a, #1e293b, #0f172a); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; }
-    .top-bar h2 { margin: 0; font-size: 1.15rem; color: #facc15; letter-spacing: 0.8px; text-shadow: 0 2px 8px rgba(250,204,21,0.4); }
-    .timer-pill { background: #dc2626; color: #fff; font-weight: 900; padding: 5px 16px; border-radius: 20px; font-size: 1rem; box-shadow: 0 0 12px rgba(220,38,38,0.6); }
+    .top-bar h2 { margin: 0; font-size: 1.1rem; color: #facc15; letter-spacing: 0.8px; }
+    .timer-pill { background: #dc2626; color: #fff; font-weight: 900; padding: 5px 16px; border-radius: 20px; font-size: 0.95rem; }
+    .music-toggle { background: #334155; color: #f8fafc; border: 2px solid #64748b; border-radius: 20px; padding: 5px 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .music-toggle:hover { background: #475569; border-color: #38bdf8; }
+    .music-toggle:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 
     /* 3D Viewport Container */
-    .viewport-wrap { position: relative; width: 100%; height: 320px; background: #020617; overflow: hidden; }
+    .viewport-wrap { position: relative; width: 100%; height: 340px; background: #140824; overflow: hidden; }
     #threeCanvas { width: 100%; height: 100%; display: block; }
 
-    /* Floating Battle HUD over 3D Canvas */
-    .battle-hud { position: absolute; top: 12px; left: 15px; right: 15px; display: none; justify-content: space-between; pointer-events: none; z-index: 5; }
-    .hud-card { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(6px); border: 2px solid #475569; border-radius: 12px; padding: 10px 14px; width: 240px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
-    .hud-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.95rem; }
-    .hp-track { width: 100%; height: 12px; background: #1e293b; border-radius: 6px; margin-top: 6px; overflow: hidden; border: 1px solid #64748b; }
-    .hp-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.35s ease, background 0.35s; }
-    .hp-sub { font-size: 0.78rem; color: #cbd5e1; margin-top: 4px; display: flex; justify-content: space-between; font-weight: 700; }
+    /* Screen Flash Effect on Hit */
+    .hit-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 15; transition: opacity 0.08s; }
+    .victory-title {
+      display: none;
+      position: absolute;
+      z-index: 20;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 24px);
+      padding: 12px 20px;
+      border: 3px solid #fde68a;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #facc15;
+      font-size: clamp(1rem, 3vw, 1.6rem);
+      font-weight: 900;
+      text-align: center;
+      text-shadow: 0 2px 8px #000;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
 
-    /* Customizer Panel (Below 3D Live Preview) */
+    /* Gen-4 Pokémon Style Floating HP Plates */
+    .pkmn-hud { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 6; }
+    .pkmn-plate {
+      position: absolute;
+      background: #f8fafc;
+      color: #1e293b;
+      border: 4px solid #334155;
+      border-radius: 14px 4px 14px 4px;
+      padding: 8px 14px;
+      width: 265px;
+      box-shadow: 0 6px 0 #0f172a, 0 10px 20px rgba(0,0,0,0.6);
+    }
+    .plate-top-left { top: 18px; left: 18px; }
+    .plate-bottom-right { bottom: 96px; right: 18px; }
+
+    .pkmn-row { display: flex; justify-content: space-between; align-items: center; font-family: 'Press Start 2P', monospace; font-size: 0.68rem; margin-bottom: 6px; color: #0f172a; }
+    .hp-shell { background: #334155; padding: 3px; border-radius: 6px; display: flex; align-items: center; gap: 6px; }
+    .hp-label { font-family: 'Press Start 2P', monospace; font-size: 0.55rem; color: #facc15; padding-left: 3px; }
+    .hp-track { flex: 1; height: 10px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+    .hp-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s; }
+    .hp-num { font-family: 'Press Start 2P', monospace; font-size: 0.62rem; text-align: right; margin-top: 5px; color: #334155; }
+
+    /* Gen-4 Classic Bottom Dialogue Box (Clean & Spaced) */
+    .pkmn-textbox {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      min-height: 76px;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 4px solid #475569;
+      outline: 3px solid #0f172a;
+      border-radius: 10px;
+      padding: 12px 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      z-index: 12;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.65);
+    }
+    .pkmn-dialog-text {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.68rem;
+      line-height: 1.7;
+      letter-spacing: 0.5px;
+      color: #0f172a;
+      flex: 1;
+      white-space: pre-line;
+    }
+    .pkmn-law-badge {
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.35;
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 270px;
+      text-align: left;
+      border: 2px solid #93c5fd;
+      flex-shrink: 0;
+    }
+
+    /* Customizer Panel */
     .custom-panel { padding: 14px 18px; background: #1e293b; border-top: 2px solid #334155; }
     .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .p-box { background: #0f172a; padding: 12px; border-radius: 12px; border: 2px solid #334155; }
-    .p-box h3 { margin: 0 0 8px; font-size: 0.95rem; }
+    .p-box h3 { margin: 0 0 8px; font-size: 0.92rem; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     label { display: block; font-size: 0.75rem; color: #94a3b8; font-weight: 700; margin-bottom: 3px; }
     input[type="text"], select { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 0.85rem; }
     .swatches { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
     .swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; transition: transform 0.15s; }
     .swatch:hover { transform: scale(1.2); }
-    .btn-launch { width: 100%; margin-top: 12px; padding: 12px; background: linear-gradient(90deg, #16a34a, #22c55e); color: #052e16; font-weight: 900; font-size: 1rem; border: none; border-radius: 10px; cursor: pointer; letter-spacing: 0.5px; }
-    .btn-launch:hover { filter: brightness(1.1); }
+    .btn-launch { width: 100%; margin-top: 12px; padding: 12px; background: linear-gradient(90deg, #16a34a, #22c55e); color: #052e16; font-weight: 900; font-size: 1rem; border: none; border-radius: 10px; cursor: pointer; }
 
     /* Battle Quiz & Decks */
     .battle-panel { display: none; }
-    .q-banner { background: #0f172a; padding: 12px 18px; border-top: 3px solid #facc15; border-bottom: 2px solid #334155; text-align: center; }
-    .q-banner h3 { margin: 0 0 4px; color: #facc15; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
-    .q-banner p { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
-    .ref-strip { background: #1d4ed8; color: #eff6ff; padding: 7px 14px; font-size: 0.88rem; text-align: center; display: none; font-weight: 700; }
+    .q-banner { background: #0f172a; padding: 11px 18px; border-top: 3px solid #facc15; border-bottom: 2px solid #334155; text-align: center; }
+    .q-banner h3 { margin: 0 0 4px; color: #facc15; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; }
+    .q-banner p { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
 
-    .decks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; background: #1e293b; }
+    .decks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 12px 14px; background: #1e293b; }
     .deck-col { background: #0f172a; padding: 10px; border-radius: 12px; border: 2px solid #334155; }
-    .deck-head { font-size: 0.8rem; font-weight: 800; color: #94a3b8; margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .ans-btn { width: 100%; text-align: left; background: #1e293b; color: #f8fafc; border: 2px solid #475569; padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 8px; transition: 0.15s; }
+    .deck-head { font-size: 0.78rem; font-weight: 800; color: #94a3b8; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .ans-btn { width: 100%; text-align: left; background: #1e293b; color: #f8fafc; border: 2px solid #475569; padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; cursor: pointer; font-size: 0.86rem; display: flex; align-items: center; gap: 8px; transition: 0.15s; }
     .ans-btn:hover:not(:disabled) { border-color: #38bdf8; background: #334155; transform: translateX(3px); }
     .ans-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .key-cap { background: #facc15; color: #0f172a; font-weight: 900; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; }
-    .stun-txt { color: #f87171; font-size: 0.8rem; font-weight: 800; text-align: center; height: 18px; }
+    .key-cap { background: #facc15; color: #0f172a; font-weight: 900; padding: 2px 7px; border-radius: 4px; font-size: 0.78rem; }
+    .stun-txt { color: #f87171; font-size: 0.78rem; font-weight: 800; text-align: center; height: 16px; }
 
     /* Winner Screen */
     .winner-panel { display: none; padding: 24px; text-align: center; background: #0f172a; }
-    .winner-panel h1 { color: #facc15; margin: 0 0 8px; font-size: 1.8rem; }
+    .winner-panel h1 { color: #facc15; margin: 0 0 8px; font-size: 1.7rem; }
   </style>
 </head>
 <body>
 
 <div class="game-wrapper">
   <div class="top-bar">
-    <h2>⚔️ ACT 647: 3D VETERINARY LAW BATTLE ARENA</h2>
-    <div class="timer-pill" id="topTimer">⏱️ 30s</div>
+    <h2>⚔️ ACT 647: 3D POKÉMON-STYLE VETERINARY BATTLE</h2>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" onclick="toggleBattleMusic()">🎵 Music: Off</button>
+      <div class="timer-pill" id="topTimer">⏱️ 30s</div>
+    </div>
   </div>
 
   <!-- LIVE 3D WEBGL ARENA -->
   <div class="viewport-wrap" id="viewportWrap">
     <canvas id="threeCanvas"></canvas>
+    <div class="hit-flash" id="hitFlash"></div>
+    <div class="victory-title" id="victoryTitle" role="status" aria-live="polite"></div>
     
-    <!-- Floating HP Bars during Battle -->
-    <div class="battle-hud" id="battleHud">
-      <div class="hud-card" style="border-color:#38bdf8;">
-        <div class="hud-top"><span id="hudP1Name">Dr. Amir</span><span style="color:#38bdf8;">Lv.647</span></div>
-        <div class="hp-track"><div class="hp-fill" id="p1HpBar"></div></div>
-        <div class="hp-sub"><span id="hudP1Move">Move: Badge Strike</span><span id="p1HpTxt">HP: 5/5</span></div>
+    <!-- Gen-4 Pokémon Floating Plates -->
+    <div class="pkmn-hud" id="pkmnHud">
+      <!-- Top-Left Plate (Player 2) -->
+      <div class="pkmn-plate plate-top-left">
+        <div class="pkmn-row"><span id="hudP2Name">DR. SARAH</span></div>
+        <div class="hp-shell">
+          <span class="hp-label">HP</span>
+          <div class="hp-track"><div class="hp-fill" id="p2HpBar"></div></div>
+        </div>
+        <div class="hp-num" id="p2HpTxt">5 / 5</div>
       </div>
 
-      <div class="hud-card" style="border-color:#f43f5e;">
-        <div class="hud-top"><span id="hudP2Name">Dr. Sarah</span><span style="color:#f43f5e;">Lv.647</span></div>
-        <div class="hp-track"><div class="hp-fill" id="p2HpBar"></div></div>
-        <div class="hp-sub"><span id="hudP2Move">Move: Quarantine Blast</span><span id="p2HpTxt">HP: 5/5</span></div>
+      <!-- Bottom-Right Plate (Player 1) -->
+      <div class="pkmn-plate plate-bottom-right">
+        <div class="pkmn-row"><span id="hudP1Name">DR. AMIR</span></div>
+        <div class="hp-shell">
+          <span class="hp-label">HP</span>
+          <div class="hp-track"><div class="hp-fill" id="p1HpBar"></div></div>
+        </div>
+        <div class="hp-num" id="p1HpTxt">5 / 5</div>
       </div>
+    </div>
+
+    <!-- Gen-4 Attack Cutaway Dialogue Box -->
+    <div class="pkmn-textbox" id="pkmnTextbox">
+      <div class="pkmn-dialog-text" id="pkmnDialogText">What will DR. AMIR do?</div>
+      <div class="pkmn-law-badge" id="pkmnLawBadge">Act 647 Reference</div>
     </div>
   </div>
 
   <!-- PHASE 1: 30s 3D AVATAR CUSTOMIZER -->
   <div class="custom-panel" id="customPanel">
     <div class="custom-grid">
-      <!-- Player 1 -->
       <div class="p-box" style="border-color:#38bdf8;">
         <h3 style="color:#38bdf8;">🔵 PLAYER 1 (Keys: 1, 2, 3, 4)</h3>
         <div class="row-2">
           <div>
             <label>Officer Name</label>
-            <input type="text" id="p1Name" value="Dr. Amir (P1)" maxlength="15">
+            <input type="text" id="p1Name" value="DR. AMIR" maxlength="12">
           </div>
           <div>
-            <label>3D Companion Model</label>
-            <select id="p1Model" onchange="rebuild3DAvatars()">
-              <option value="dog">🐕 Husky Dog (Sec 38)</option>
-              <option value="cat">🐈 Exempted Village Cat</option>
-              <option value="officer">🧑‍⚕️ DVS Vet Officer</option>
+            <label>3D Companion</label>
+            <select id="p1Model" onchange="rebuild3DAvatars(); playGameCue('choose')">
+              <option value="dog">🐕 Husky</option>
+              <option value="cat">🐈 Exempted Cat</option>
+              <option value="officer">🧑‍⚕️ DVS Officer</option>
             </select>
           </div>
         </div>
         <div class="row-2">
           <div>
-            <label>3D Headgear / Gear</label>
-            <select id="p1Gear" onchange="rebuild3DAvatars()">
-              <option value="siren">🚨 DVS Patrol Beacon</option>
+            <label>3D Headgear</label>
+            <select id="p1Gear" onchange="rebuild3DAvatars(); playGameCue('choose')">
+              <option value="siren">🚨 Patrol Beacon</option>
               <option value="shield">🛡️ Quarantine Halo</option>
-              <option value="crown">👑 Chief Vet Crown</option>
+              <option value="crown">👑 Chief Crown</option>
             </select>
           </div>
           <div>
-            <label>Signature 3D Attack</label>
+            <label>Signature Move</label>
             <select id="p1Move">
-              <option value="Badge Toss">🏷️ Sec 38 Badge Toss</option>
-              <option value="Rabies Beam">⚡ Sec 40 Rabies Beam</option>
-              <option value="Quarantine Orb">🌐 Quarantine Orb</option>
+              <option value="SEC 38 BADGE SLAM">🏷️ Sec 38 Badge Slam</option>
+              <option value="RABIES ORDER BEAM">⚡ Rabies Order Beam</option>
+              <option value="QUARANTINE PULSE">🌐 Quarantine Pulse</option>
             </select>
           </div>
         </div>
         <div class="swatches">
-          <label style="margin:0 6px 0 0;">3D Coat & Aura:</label>
+          <label style="margin:0 6px 0 0;">Coat & Aura:</label>
           <div class="swatch" style="background:#38bdf8;" onclick="set3DColor(1, 0x38bdf8)"></div>
           <div class="swatch" style="background:#22c55e;" onclick="set3DColor(1, 0x22c55e)"></div>
           <div class="swatch" style="background:#f59e0b;" onclick="set3DColor(1, 0xf59e0b)"></div>
@@ -135,43 +234,42 @@
         </div>
       </div>
 
-      <!-- Player 2 -->
       <div class="p-box" style="border-color:#f43f5e;">
         <h3 style="color:#f43f5e;">🔴 PLAYER 2 (Keys: 7, 8, 9, 0)</h3>
         <div class="row-2">
           <div>
             <label>Officer Name</label>
-            <input type="text" id="p2Name" value="Dr. Sarah (P2)" maxlength="15">
+            <input type="text" id="p2Name" value="DR. SARAH" maxlength="12">
           </div>
           <div>
-            <label>3D Companion Model</label>
-            <select id="p2Model" onchange="rebuild3DAvatars()">
-              <option value="cat">🐈 Exempted Village Cat</option>
-              <option value="dog">🐕 Husky Dog (Sec 38)</option>
-              <option value="officer">🧑‍⚕️ DVS Vet Officer</option>
+            <label>3D Companion</label>
+            <select id="p2Model" onchange="rebuild3DAvatars(); playGameCue('choose')">
+              <option value="cat">🐈 Exempted Cat</option>
+              <option value="dog">🐕 Husky</option>
+              <option value="officer">🧑‍⚕️ DVS Officer</option>
             </select>
           </div>
         </div>
         <div class="row-2">
           <div>
-            <label>3D Headgear / Gear</label>
-            <select id="p2Gear" onchange="rebuild3DAvatars()">
+            <label>3D Headgear</label>
+            <select id="p2Gear" onchange="rebuild3DAvatars(); playGameCue('choose')">
               <option value="shield">🛡️ Quarantine Halo</option>
-              <option value="siren">🚨 DVS Patrol Beacon</option>
-              <option value="crown">👑 Chief Vet Crown</option>
+              <option value="siren">🚨 Patrol Beacon</option>
+              <option value="crown">👑 Chief Crown</option>
             </select>
           </div>
           <div>
-            <label>Signature 3D Attack</label>
+            <label>Signature Move</label>
             <select id="p2Move">
-              <option value="Quarantine Orb">🌐 Quarantine Orb</option>
-              <option value="Rabies Beam">⚡ Sec 40 Rabies Beam</option>
-              <option value="Badge Toss">🏷️ Sec 38 Badge Toss</option>
+              <option value="QUARANTINE PULSE">🌐 Quarantine Pulse</option>
+              <option value="RABIES ORDER BEAM">⚡ Rabies Order Beam</option>
+              <option value="SEC 38 BADGE SLAM">🏷️ Sec 38 Badge Slam</option>
             </select>
           </div>
         </div>
         <div class="swatches">
-          <label style="margin:0 6px 0 0;">3D Coat & Aura:</label>
+          <label style="margin:0 6px 0 0;">Coat & Aura:</label>
           <div class="swatch" style="background:#f43f5e;" onclick="set3DColor(2, 0xf43f5e)"></div>
           <div class="swatch" style="background:#eab308;" onclick="set3DColor(2, 0xeab308)"></div>
           <div class="swatch" style="background:#06b6d4;" onclick="set3DColor(2, 0x06b6d4)"></div>
@@ -179,7 +277,7 @@
         </div>
       </div>
     </div>
-    <button class="btn-launch" onclick="enterBattle()">⚡ LOCK 3D AVATARS & START BATTLE!</button>
+    <button class="btn-launch" onclick="enterBattle()">⚡ LOCK IN & ENTER POKÉMON ARENA!</button>
   </div>
 
   <!-- PHASE 2: BATTLE QUESTIONS & SPLIT DECKS -->
@@ -188,16 +286,15 @@
       <h3 id="qTitle">ROUND 1</h3>
       <p id="qText">Loading scenario...</p>
     </div>
-    <div class="ref-strip" id="refStrip"></div>
 
     <div class="decks-grid">
       <div class="deck-col" style="border-color:#38bdf8;">
-        <div class="deck-head"><span style="color:#38bdf8;">PLAYER 1 DECK</span><span>Press 1 - 4</span></div>
+        <div class="deck-head"><span style="color:#38bdf8;">PLAYER 1 MOVES</span><span>Press 1 - 4</span></div>
         <div id="p1Deck"></div>
         <div class="stun-txt" id="p1Stun"></div>
       </div>
       <div class="deck-col" style="border-color:#f43f5e;">
-        <div class="deck-head"><span style="color:#f43f5e;">PLAYER 2 DECK</span><span>Press 7 - 0</span></div>
+        <div class="deck-head"><span style="color:#f43f5e;">PLAYER 2 MOVES</span><span>Press 7 - 0</span></div>
         <div id="p2Deck"></div>
         <div class="stun-txt" id="p2Stun"></div>
       </div>
@@ -212,360 +309,769 @@
   </div>
 </div>
 
-<!-- Three.js CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-  // --- ACT 647 QUESTION BANK ---
   const questions = [
     {
       q: "Under Section 38 of Act 647, which companion animal requires a statutory license and metal tag when kept above the prescribed age?",
       options: ["Dogs only (Cats are exempted)", "Both dogs and cats", "Cats only", "All household pets"],
       correct: "Dogs only (Cats are exempted)",
-      ref: "⚡ Section 38(1) Act 647: Dog licensing is mandatory; cats are statutorily exempted."
+      ref: "Act 647 Sec 38(1): Mandatory dog licensing; cats exempted."
     },
     {
       q: "What is the maximum fine under Section 38(4) of the Animals Act 1953 for keeping an unlicensed dog?",
       options: ["Up to RM1,000", "Up to RM50,000", "Up to RM100", "Mandatory 3 years jail"],
       correct: "Up to RM1,000",
-      ref: "⚡ Section 38(4) Act 647: Keeping an unlicensed dog carries a fine up to RM1,000."
+      ref: "Act 647 Sec 38(4): Fine up to RM1,000 for unlicensed dogs."
     },
     {
       q: "During a confirmed Rabies outbreak, which section grants special emergency powers to issue a Rabies Order to destroy or confine dogs?",
       options: ["Section 40", "Section 12", "Section 29", "Section 2"],
       correct: "Section 40",
-      ref: "⚡ Section 40 Act 647: Empowers the State Authority to issue Rabies Orders for outbreak containment."
+      ref: "Act 647 Sec 40: Emergency Rabies Orders by State Authority."
     },
     {
-      q: "Which section empowers authorized officers to seize, detain, or destroy unlicensed/uncontrolled stray dogs found roaming in public?",
+      q: "Which section empowers authorized officers to seize, detain, or destroy unlicensed/uncontrolled stray dogs roaming in public?",
       options: ["Section 39", "Section 5", "Section 24", "Section 68"],
       correct: "Section 39",
-      ref: "⚡ Section 39 Act 647: Governs detention and destruction of stray dogs."
+      ref: "Act 647 Sec 39: Detention & destruction of stray dogs."
     },
     {
-      q: "Under Sections 5–8 of Act 647 (Amendment Act A1452), what is the maximum penalty for importing animals without a valid DVS import permit?",
+      q: "Under Sections 5–8 of Act 647 (Amendment Act A1452), what is the maximum penalty for importing animals without a DVS import permit?",
       options: ["Up to RM15,000 fine and/or 2 years jail", "RM200 compound only", "Up to RM500 fine", "Written warning only"],
       correct: "Up to RM15,000 fine and/or 2 years jail",
-      ref: "⚡ Sections 5–8 Act 647 (Act A1452): Illegal importation carries up to RM15,000 fine and/or 2 years jail."
+      ref: "Act 647 Sec 5–8 (Act A1452): RM15,000 fine / 2 yrs jail."
     },
     {
       q: "To move livestock or dogs out of a gazetted Infected Area (Section 36), what document must the owner obtain from DVS?",
       options: ["Written Movement Permit", "Pet shop receipt", "Municipal shop license", "No permit needed"],
       correct: "Written Movement Permit",
-      ref: "⚡ Section 36 Act 647: Movement out of an infected area requires a written Movement Permit."
+      ref: "Act 647 Sec 36: Movement Permit mandatory in Infected Areas."
     },
     {
       q: "What is the primary purpose of detaining imported live animals at gazetted Quarantine Stations (Sections 9–17)?",
       options: ["Prevent entry of transboundary diseases", "Microchipping for tax only", "Obedience training", "Weight registration"],
       correct: "Prevent entry of transboundary diseases",
-      ref: "⚡ Sections 9–17 Act 647: Quarantine prevents exotic and transboundary animal diseases."
+      ref: "Act 647 Sec 9–17: Quarantine prevents transboundary diseases."
     },
     {
       q: "If a cat inside a Rabies-infected area is bitten by a rabid dog, can DVS officers quarantine it despite cat licensing exemptions?",
       options: ["Yes, under Part III Disease Control powers", "No, cats are immune from all sections", "Only if the cat is imported", "Only with court warrant"],
       correct: "Yes, under Part III Disease Control powers",
-      ref: "⚡ Part III (Sections 31–36) Act 647: Disease control and quarantine apply to any susceptible animal."
+      ref: "Act 647 Part III (Sec 31–36): Disease control covers cats."
     }
   ];
 
-  // --- THREE.JS 3D SCENE SETUP ---
+  function shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }
+
+  // Original chiptune-style battle loop, synthesized locally with Web Audio.
+  let battleAudioContext = null;
+  let battleMusicTimer = null;
+  let battleMusicStep = 0;
+  let battleMusicNextTime = 0;
+  const battleTempo = 132;
+  const battleStepTime = 60 / battleTempo / 2;
+  const battleMelody = [
+    76, null, 79, 83, null, 81, 79, null,
+    74, null, 76, 79, null, 74, 71, null
+  ];
+  const battleBass = [
+    48, null, 48, null, 53, null, 53, null,
+    45, null, 45, null, 50, null, 50, null
+  ];
+
+  function scheduleBattleTone(frequency, startTime, duration, type, volume) {
+    if (!frequency || !battleAudioContext) return;
+    const oscillator = battleAudioContext.createOscillator();
+    const gain = battleAudioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(440 * Math.pow(2, (frequency - 69) / 12), startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    oscillator.connect(gain);
+    gain.connect(battleAudioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration + 0.02);
+  }
+
+  function scheduleBattleDrum(startTime, isKick) {
+    if (!battleAudioContext) return;
+    const oscillator = battleAudioContext.createOscillator();
+    const gain = battleAudioContext.createGain();
+    oscillator.type = isKick ? "sine" : "square";
+    oscillator.frequency.setValueAtTime(isKick ? 115 : 180, startTime);
+    if (isKick) oscillator.frequency.exponentialRampToValueAtTime(42, startTime + 0.13);
+    gain.gain.setValueAtTime(isKick ? 0.13 : 0.035, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + (isKick ? 0.15 : 0.07));
+    oscillator.connect(gain);
+    gain.connect(battleAudioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.17);
+  }
+
+  function playGameCue(kind) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!battleAudioContext) battleAudioContext = new AudioContextClass();
+
+    const cues = {
+      choose: { notes: [84], spacing: 0, duration: 0.12, volume: 0.055, type: "square" },
+      start: { notes: [72, 76, 79, 84], spacing: 0.11, duration: 0.22, volume: 0.065, type: "square" },
+      attack: { notes: [79, 83, 86], spacing: 0.075, duration: 0.13, volume: 0.07, type: "sawtooth" },
+      damage: { notes: [67, 62, 55], spacing: 0.09, duration: 0.18, volume: 0.075, type: "sawtooth" },
+      stun: { notes: [78, 74, 70], spacing: 0.11, duration: 0.16, volume: 0.06, type: "square" },
+      winner: { notes: [72, 76, 79, 84, 79, 84, 88, 96], spacing: 0.14, duration: 0.3, volume: 0.07, type: "square" }
+    };
+    const cue = cues[kind];
+    if (!cue) return;
+
+    battleAudioContext.resume().then(() => {
+      const start = battleAudioContext.currentTime + 0.025;
+      cue.notes.forEach((note, index) => {
+        scheduleBattleTone(note, start + index * cue.spacing, cue.duration, cue.type, cue.volume);
+      });
+    }).catch(() => {});
+  }
+
+  function scheduleBattleMusic() {
+    if (!battleAudioContext) return;
+    while (battleMusicNextTime < battleAudioContext.currentTime + 0.12) {
+      const step = battleMusicStep % 16;
+      scheduleBattleTone(battleMelody[step], battleMusicNextTime, battleStepTime * 0.82, "square", 0.045);
+      if (step % 2 === 0) {
+        scheduleBattleTone(battleBass[step], battleMusicNextTime, battleStepTime * 1.7, "triangle", 0.09);
+      }
+      if (step === 0 || step === 8) scheduleBattleDrum(battleMusicNextTime, true);
+      if (step === 4 || step === 12) scheduleBattleDrum(battleMusicNextTime, false);
+      battleMusicStep++;
+      battleMusicNextTime += battleStepTime;
+    }
+  }
+
+  async function toggleBattleMusic() {
+    const button = document.getElementById("musicToggle");
+    if (battleMusicTimer) {
+      clearInterval(battleMusicTimer);
+      battleMusicTimer = null;
+      if (battleAudioContext && battleAudioContext.state === "running") await battleAudioContext.suspend();
+      button.textContent = "🎵 Music: Off";
+      button.setAttribute("aria-pressed", "false");
+      return;
+    }
+
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+      button.textContent = "🎵 Audio unavailable";
+      button.disabled = true;
+      return;
+    }
+    if (!battleAudioContext) battleAudioContext = new AudioContextClass();
+    await battleAudioContext.resume();
+    battleMusicNextTime = battleAudioContext.currentTime + 0.05;
+    battleMusicTimer = setInterval(scheduleBattleMusic, 25);
+    button.textContent = "🎵 Music: On";
+    button.setAttribute("aria-pressed", "true");
+  }
+
+  // --- THREE.JS GEN-4 POKEMON ARENA SETUP ---
   const canvas = document.getElementById("threeCanvas");
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x091326);
-  scene.fog = new THREE.FogExp2(0x091326, 0.035);
+  scene.background = new THREE.Color(0x1e0936);
+  scene.fog = new THREE.FogExp2(0x1e0936, 0.032);
 
-  const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
-  camera.position.set(0, 4.2, 10.5);
-  camera.lookAt(0, 1.0, 0);
+  const camera = new THREE.PerspectiveCamera(42, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+  const DEFAULT_CAM_POS = new THREE.Vector3(-4.2, 3.3, 6.2);
+  const DEFAULT_CAM_LOOK = new THREE.Vector3(0.4, 1.1, -0.8);
+  camera.position.copy(DEFAULT_CAM_POS);
+  camera.lookAt(DEFAULT_CAM_LOOK);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight);
   renderer.shadowMap.enabled = true;
 
-  // Lighting
-  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.9);
-  scene.add(hemiLight);
-
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-  dirLight.position.set(5, 10, 7);
+  scene.add(new THREE.HemisphereLight(0xe879f9, 0x1e1b4b, 1.0));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+  dirLight.position.set(4, 10, 6);
   dirLight.castShadow = true;
   scene.add(dirLight);
 
-  // Arena Floor & Stadium Ring
-  const floorGeo = new THREE.CylinderGeometry(8.5, 8.5, 0.4, 48);
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.position.y = -0.2;
-  floor.receiveShadow = true;
+  const floor = new THREE.Mesh(
+    new THREE.CylinderGeometry(14, 14, 0.3, 48),
+    new THREE.MeshStandardMaterial({ color: 0x240b42, roughness: 0.7 })
+  );
+  floor.position.y = -0.15;
   scene.add(floor);
 
-  const centerLineGeo = new THREE.BoxGeometry(0.15, 0.05, 12);
-  const centerLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-  const centerLine = new THREE.Mesh(centerLineGeo, centerLineMat);
-  centerLine.position.y = 0.01;
-  scene.add(centerLine);
-
-  // Player Pedestals
-  function createPedestal(x, colorHex) {
-    const group = new THREE.Group();
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.7, 1.9, 0.25, 32),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.3 })
+  for (let r = 6; r <= 12; r += 3) {
+    const horizonRing = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.04, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0x9333ea })
     );
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.75, 0.08, 16, 48),
-      new THREE.MeshBasicMaterial({ color: colorHex })
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.14;
-    group.add(base, ring);
-    group.position.set(x, 0.12, 0);
-    scene.add(group);
-    return ring;
+    horizonRing.rotation.x = Math.PI / 2;
+    horizonRing.position.y = 0.02;
+    scene.add(horizonRing);
   }
 
-  let p1Color = 0x38bdf8, p2Color = 0xf43f5e;
-  const p1Ring = createPedestal(-3.4, p1Color);
-  const p2Ring = createPedestal(3.4, p2Color);
-
-  // Procedural 3D Character Builder
-  let p1AvatarGroup = new THREE.Group();
-  let p2AvatarGroup = new THREE.Group();
-  scene.add(p1AvatarGroup);
-  scene.add(p2AvatarGroup);
-
-  function build3DCharacter(species, gear, mainColor, facingDir) {
+  function createPokemonDisc(x, z, radius, accentColor) {
     const group = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.4 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius * 1.08, 0.22, 40),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
+    );
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.72, 0.06, 12, 40),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+    );
+    innerRing.rotation.x = Math.PI / 2;
+    innerRing.position.y = 0.12;
+
+    const outerGlow = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 1.03, 0.06, 12, 40),
+      new THREE.MeshBasicMaterial({ color: accentColor })
+    );
+    outerGlow.rotation.x = Math.PI / 2;
+    outerGlow.position.y = 0.11;
+
+    group.add(disc, innerRing, outerGlow);
+    group.position.set(x, 0.11, z);
+    scene.add(group);
+    return outerGlow;
+  }
+
+  const P1_POS = new THREE.Vector3(-2.2, 0.22, 2.0);
+  const P2_POS = new THREE.Vector3(2.4, 0.22, -2.2);
+
+  let p1Color = 0x38bdf8, p2Color = 0xf43f5e;
+  const p1DiscGlow = createPokemonDisc(P1_POS.x, P1_POS.z, 1.75, p1Color);
+  const p2DiscGlow = createPokemonDisc(P2_POS.x, P2_POS.z, 1.55, p2Color);
+
+  let p1Avatar = new THREE.Group(), p2Avatar = new THREE.Group();
+  let p1FacingYaw = 0, p2FacingYaw = 0;
+  scene.add(p1Avatar, p2Avatar);
+
+  function build3DCharacter(species, gear, mainColor) {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.35 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
 
-    if (species === "dog" || species === "cat") {
-      // Torso
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 1.5), bodyMat);
+    if (species === "dog") {
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 1.45), bodyMat);
       torso.position.y = 0.85;
-      torso.castShadow = true;
       group.add(torso);
 
-      // Chest fluff
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.4), whiteMat);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.68, 0.35), whiteMat);
       chest.position.set(0, 0.85, 0.65);
       group.add(chest);
 
-      // 4 Legs
-      [[-0.35, 0.45], [0.35, 0.45], [-0.35, -0.45], [0.35, -0.45]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.5, 0.26), whiteMat);
+      [[-0.34, 0.45], [0.34, 0.45], [-0.34, -0.45], [0.34, -0.45]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.5, 0.25), whiteMat);
         leg.position.set(lx, 0.25, lz);
         group.add(leg);
       });
 
-      // Head
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95), bodyMat);
-      head.position.set(0, 1.55, 0.65);
-      head.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.85, 0.92), bodyMat);
+      head.position.set(0, 1.55, 0.62);
       group.add(head);
 
-      // Snout
-      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.4), whiteMat);
-      snout.position.set(0, 1.42, 1.15);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.38), whiteMat);
+      snout.position.set(0, 1.42, 1.12);
       group.add(snout);
 
-      // Eyes
-      [-0.24, 0.24].forEach(ex => {
+      [-0.23, 0.23].forEach(ex => {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), darkMat);
-        eye.position.set(ex, 1.65, 1.13);
+        eye.position.set(ex, 1.65, 1.1);
         group.add(eye);
       });
 
-      // Ears (Pointy tall for cat, wider triangular for dog)
-      const earGeo = species === "cat" ? new THREE.ConeGeometry(0.22, 0.55, 4) : new THREE.ConeGeometry(0.25, 0.42, 4);
-      [-0.3, 0.3].forEach(earX => {
-        const ear = new THREE.Mesh(earGeo, bodyMat);
-        ear.position.set(earX, 2.15, 0.65);
+      [-0.29, 0.29].forEach(earX => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.42, 4), bodyMat);
+        ear.position.set(earX, 2.16, 0.62);
         group.add(ear);
       });
 
-      // Tail
       const tail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.85), whiteMat);
-      tail.position.set(0, 1.1, -0.95);
-      tail.rotation.x = species === "cat" ? 0.9 : 0.4;
+      tail.position.set(0, 1.12, -0.92);
+      tail.rotation.x = 0.4;
       group.add(tail);
+    } else if (species === "cat") {
+      const catMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.48 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.45 });
+      const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 16), catMat);
+      catBody.scale.set(0.78, 0.85, 1.25);
+      catBody.position.set(0, 0.8, 0);
+      group.add(catBody);
 
+      [[-0.3, 0.34], [0.3, 0.34], [-0.3, -0.34], [0.3, -0.34]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.55, 10), catMat);
+        leg.position.set(lx, 0.31, lz);
+        group.add(leg);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), whiteMat);
+        paw.scale.set(1, 0.65, 1.15);
+        paw.position.set(lx, 0.08, lz + 0.03);
+        group.add(paw);
+      });
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.47, 20, 16), catMat);
+      head.scale.set(1.05, 0.92, 0.88);
+      head.position.set(0, 1.48, 0.48);
+      group.add(head);
+
+      [-0.29, 0.29].forEach(earX => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 4), catMat);
+        ear.position.set(earX, 2.03, 0.47);
+        ear.rotation.z = earX < 0 ? 0.12 : -0.12;
+        group.add(ear);
+        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 4), pinkMat);
+        innerEar.position.set(earX, 2.04, 0.59);
+        innerEar.rotation.z = earX < 0 ? 0.12 : -0.12;
+        group.add(innerEar);
+      });
+
+      [-0.18, 0.18].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), darkMat);
+        eye.position.set(ex, 1.55, 0.88);
+        group.add(eye);
+      });
+
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), whiteMat);
+      muzzle.scale.set(1.25, 0.68, 0.8);
+      muzzle.position.set(0, 1.29, 0.85);
+      group.add(muzzle);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), pinkMat);
+      nose.position.set(0, 1.36, 1.0);
+      group.add(nose);
+
+      [-1, 1].forEach(side => {
+        const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.018, 0.018), whiteMat);
+        whisker.position.set(side * 0.29, 1.29, 0.91);
+        whisker.rotation.y = side * 0.18;
+        group.add(whisker);
+      });
+
+      const tailBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.65, 10), catMat);
+      tailBase.position.set(0, 1.05, -0.63);
+      tailBase.rotation.x = -0.65;
+      group.add(tailBase);
+      const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), catMat);
+      tailTip.position.set(0, 1.38, -0.91);
+      group.add(tailTip);
     } else {
-      // DVS Vet Officer (3D Stylized Humanoid)
       const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1.3, 16), whiteMat);
       coat.position.y = 0.95;
       group.add(coat);
 
-      const scrub = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.3, 16), bodyMat);
+      const scrub = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.32, 16), bodyMat);
       scrub.position.y = 1.45;
       group.add(scrub);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
       head.position.set(0, 1.95, 0);
       group.add(head);
 
-      [-0.16, 0.16].forEach(ex => {
+      [-0.15, 0.15].forEach(ex => {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), darkMat);
-        eye.position.set(ex, 1.98, 0.4);
+        eye.position.set(ex, 1.98, 0.39);
         group.add(eye);
       });
     }
 
-    // 3D Headgear / Tactical Accessory
-    const topY = species === "officer" ? 2.55 : 2.55;
-    const topZ = species === "officer" ? 0 : 0.65;
+    const topZ = species === "officer" ? 0 : 0.62;
     if (gear === "siren") {
-      const siren = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.22, 0.32, 16),
-        new THREE.MeshBasicMaterial({ color: 0xef4444 })
-      );
-      siren.position.set(0, topY, topZ);
+      const sirenMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0xef4444,
+        emissiveIntensity: 1.4,
+        roughness: 0.25,
+        metalness: 0.25
+      });
+      const siren = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.32, 16), sirenMat);
+      siren.position.set(0, 2.55, topZ);
       group.add(siren);
+
+      const sirenGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      const sirenGlow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), sirenGlowMat);
+      sirenGlow.scale.set(1, 0.72, 1);
+      sirenGlow.position.copy(siren.position);
+      group.add(sirenGlow);
+      group.userData.headgearAnimation = { type: "siren", siren, sirenMat, sirenGlow, sirenGlowMat };
     } else if (gear === "shield") {
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.45, 0.06, 12, 32),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-      );
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 12, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
       halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, topY + 0.05, topZ);
+      halo.position.set(0, 2.58, topZ);
       group.add(halo);
     } else if (gear === "crown") {
-      const crown = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.28, 0.3, 8),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 })
-      );
-      crown.position.set(0, topY, topZ);
+      const crown = new THREE.Group();
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xf5b91b,
+        metalness: 0.88,
+        roughness: 0.2,
+        emissive: 0x6b3d00,
+        emissiveIntensity: 0.18
+      });
+      const jewelMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        metalness: 0.45,
+        roughness: 0.12,
+        emissive: 0x075985,
+        emissiveIntensity: 0.35
+      });
+
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.35, 0.26, 16, 1, true), goldMat);
+      crown.add(band);
+
+      const lowerRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 10, 32), goldMat);
+      lowerRim.rotation.x = Math.PI / 2;
+      lowerRim.position.y = -0.11;
+      crown.add(lowerRim);
+      const upperRim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.04, 10, 32), goldMat);
+      upperRim.rotation.x = Math.PI / 2;
+      upperRim.position.y = 0.12;
+      crown.add(upperRim);
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 6), goldMat);
+        spike.position.set(Math.sin(angle) * 0.29, 0.31, Math.cos(angle) * 0.29);
+        crown.add(spike);
+
+        const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), jewelMat);
+        jewel.position.set(Math.sin(angle) * 0.34, 0, Math.cos(angle) * 0.34);
+        crown.add(jewel);
+      }
+
+      const frontDiamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 1), jewelMat);
+      frontDiamond.position.set(0, 0.015, 0.34);
+      frontDiamond.rotation.y = Math.PI / 4;
+      crown.add(frontDiamond);
+
+      crown.position.set(0, 2.55, topZ);
       group.add(crown);
+      group.userData.headgearAnimation = { type: "crown", crown };
     }
 
-    group.rotation.y = facingDir;
     return group;
   }
 
+  function faceAvatarAt(avatar, position, target) {
+    const yaw = Math.atan2(target.x - position.x, target.z - position.z);
+    avatar.rotation.set(0, yaw, 0);
+    return yaw;
+  }
+
   function rebuild3DAvatars() {
-    scene.remove(p1AvatarGroup);
-    scene.remove(p2AvatarGroup);
+    scene.remove(p1Avatar, p2Avatar);
+    p1Avatar = build3DCharacter(document.getElementById("p1Model").value, document.getElementById("p1Gear").value, p1Color);
+    p1Avatar.position.copy(P1_POS);
+    p1FacingYaw = faceAvatarAt(p1Avatar, P1_POS, P2_POS);
 
-    p1AvatarGroup = build3DCharacter(
-      document.getElementById("p1Model").value,
-      document.getElementById("p1Gear").value,
-      p1Color,
-      Math.PI / 2
-    );
-    p1AvatarGroup.position.set(-3.4, 0.25, 0);
+    p2Avatar = build3DCharacter(document.getElementById("p2Model").value, document.getElementById("p2Gear").value, p2Color);
+    p2Avatar.position.copy(P2_POS);
+    p2FacingYaw = faceAvatarAt(p2Avatar, P2_POS, P1_POS);
 
-    p2AvatarGroup = build3DCharacter(
-      document.getElementById("p2Model").value,
-      document.getElementById("p2Gear").value,
-      p2Color,
-      -Math.PI / 2
-    );
-    p2AvatarGroup.position.set(3.4, 0.25, 0);
-
-    scene.add(p1AvatarGroup);
-    scene.add(p2AvatarGroup);
+    scene.add(p1Avatar, p2Avatar);
   }
 
   function set3DColor(player, hex) {
-    if (player === 1) {
-      p1Color = hex;
-      p1Ring.material.color.setHex(hex);
-    } else {
-      p2Color = hex;
-      p2Ring.material.color.setHex(hex);
-    }
+    if (player === 1) { p1Color = hex; p1DiscGlow.material.color.setHex(hex); }
+    else { p2Color = hex; p2DiscGlow.material.color.setHex(hex); }
     rebuild3DAvatars();
+    playGameCue("choose");
   }
-
   rebuild3DAvatars();
 
-  // 3D Projectile & Explosion Particles
-  let activeProjectile = null;
-  let projProgress = 0;
-  let projStart = new THREE.Vector3();
-  let projEnd = new THREE.Vector3();
-  let projCallback = null;
-  let cameraShake = 0;
-  let battleStarted = false;
+  // --- CINEMATIC POKEMON ATTACK ANIMATION ENGINE ---
+  let cutawayState = "IDLE";
+  let cutawayTimer = 0;
+  let currentAttacker = 1;
+  let attackBeam = null;
+  let attackRing = null;
+  let targetCamPos = DEFAULT_CAM_POS.clone();
+  let targetCamLook = DEFAULT_CAM_LOOK.clone();
+  let defenderBlinkTimer = 0;
+  let hitAnimationTimer = 0;
+  let hitPlayer = 0;
+  let p1StunAnimationTimer = 0;
+  let p2StunAnimationTimer = 0;
+  let endingAnimation = null;
+  let endingElapsed = 0;
+  const hitDirection = new THREE.Vector3();
+  let onAttackComplete = null;
+  let activeTypeInt = null;
 
-  function launch3DAttack(attacker, callback) {
-    const startX = attacker === 1 ? -2.8 : 2.8;
-    const endX = attacker === 1 ? 3.2 : -3.2;
-    const color = attacker === 1 ? p1Color : p2Color;
+  function triggerPokemonCutaway(attacker, moveName, lawRef, callback) {
+    playGameCue("attack");
+    currentAttacker = attacker;
+    onAttackComplete = callback;
+    cutawayState = "ZOOM_ATTACKER";
+    cutawayTimer = 0;
 
-    const orbGeo = new THREE.IcosahedronGeometry(0.45, 1);
-    const orbMat = new THREE.MeshBasicMaterial({ color: color, wireframe: false });
-    activeProjectile = new THREE.Mesh(orbGeo, orbMat);
+    const attackerName = attacker === 1
+      ? (document.getElementById("p1Name").value.trim() || "PLAYER 1")
+      : (document.getElementById("p2Name").value.trim() || "PLAYER 2");
 
-    // Outer glow ring around projectile
-    const glow = new THREE.Mesh(
-      new THREE.TorusGeometry(0.65, 0.06, 12, 24),
+    const textbox = document.getElementById("pkmnTextbox");
+    const dialogEl = document.getElementById("pkmnDialogText");
+    const badgeEl = document.getElementById("pkmnLawBadge");
+    textbox.style.display = "flex";
+    badgeEl.textContent = lawRef;
+
+    if (activeTypeInt) clearInterval(activeTypeInt);
+    const fullMsg = `${attackerName.toUpperCase()} used ${moveName}!\nIt's super effective!`;
+    dialogEl.textContent = "";
+    let charIdx = 0;
+    activeTypeInt = setInterval(() => {
+      if (charIdx < fullMsg.length) {
+        dialogEl.textContent += fullMsg.charAt(charIdx);
+        charIdx++;
+      } else {
+        clearInterval(activeTypeInt);
+      }
+    }, 22);
+
+    // Keep both combatants in frame so the lunge and impact are easy to follow.
+    if (attacker === 1) {
+      targetCamPos.set(7, 5.2, 7);
+    } else {
+      targetCamPos.set(-7, 5.2, -7);
+    }
+    targetCamLook.set(0.1, 1.1, -0.1);
+
+    const startPos = (attacker === 1 ? P1_POS : P2_POS).clone().add(new THREE.Vector3(0, 1.2, 0));
+    const beamColor = attacker === 1 ? p1Color : p2Color;
+
+    attackBeam = new THREE.Mesh(
+      new THREE.SphereGeometry(0.48, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    const aura = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 16, 16),
+      new THREE.MeshBasicMaterial({ color: beamColor, wireframe: true })
+    );
+    attackBeam.add(aura);
+    attackBeam.position.copy(startPos);
+    scene.add(attackBeam);
+
+    attackRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.6, 0.08, 12, 32),
       new THREE.MeshBasicMaterial({ color: 0xfacc15 })
     );
-    activeProjectile.add(glow);
-
-    projStart.set(startX, 1.5, 0);
-    projEnd.set(endX, 1.5, 0);
-    activeProjectile.position.copy(projStart);
-    scene.add(activeProjectile);
-
-    projProgress = 0;
-    projCallback = callback;
+    attackRing.position.copy(startPos);
+    attackRing.lookAt(attacker === 1 ? P2_POS : P1_POS);
+    scene.add(attackRing);
   }
 
-  // Render Loop (60 FPS)
   const clock = new THREE.Clock();
+  const animationStart = new THREE.Vector3();
+  const animationEnd = new THREE.Vector3();
+  const attackerLungeTarget = new THREE.Vector3();
+  const animationOffset = new THREE.Vector3(0, 1.2, 0);
+
   function animate() {
     requestAnimationFrame(animate);
+    const dt = clock.getDelta();
     const t = clock.getElapsedTime();
 
-    // Idle bounce animation for both 3D companions
-    p1AvatarGroup.position.y = 0.25 + Math.abs(Math.sin(t * 3.5)) * 0.14;
-    p2AvatarGroup.position.y = 0.25 + Math.abs(Math.sin(t * 3.5 + 1.5)) * 0.14;
+    p1Avatar.position.y = P1_POS.y + Math.abs(Math.sin(t * 3.8)) * 0.12;
+    p2Avatar.position.y = P2_POS.y + Math.abs(Math.sin(t * 3.8 + 1.4)) * 0.12;
 
-    // Gentle camera orbit during customization, locked battle angle during combat
-    if (!battleStarted) {
-      camera.position.x = Math.sin(t * 0.5) * 1.8;
-      camera.lookAt(0, 1.2, 0);
-    } else if (cameraShake > 0) {
-      camera.position.x = (Math.random() - 0.5) * 0.45;
-      camera.position.y = 4.2 + (Math.random() - 0.5) * 0.45;
-      cameraShake -= 0.05;
-      if (cameraShake <= 0) {
-        camera.position.set(0, 4.2, 10.5);
-        camera.lookAt(0, 1.0, 0);
+    [p1Avatar, p2Avatar].forEach((avatar, index) => {
+      const accessory = avatar.userData.headgearAnimation;
+      if (!accessory) return;
+      const phase = t * 0.85 + index * 1.2;
+      if (accessory.type === "crown") {
+        accessory.crown.rotation.y = Math.sin(phase) * 0.16;
+        accessory.crown.position.y = 2.55 + Math.sin(phase * 1.5) * 0.045;
+      } else if (accessory.type === "siren") {
+        const pulse = (Math.sin(t * 8 + index * Math.PI) + 1) / 2;
+        const beaconColor = pulse > 0.5 ? 0xef4444 : 0x38bdf8;
+        accessory.siren.rotation.y += dt * 3.2;
+        accessory.sirenMat.color.setHex(beaconColor);
+        accessory.sirenMat.emissive.setHex(beaconColor);
+        accessory.sirenMat.emissiveIntensity = 0.8 + pulse * 1.7;
+        accessory.sirenGlowMat.color.setHex(beaconColor);
+        accessory.sirenGlowMat.opacity = 0.12 + pulse * 0.28;
+        accessory.sirenGlow.scale.set(1 + pulse * 0.28, 0.72 + pulse * 0.12, 1 + pulse * 0.28);
+      }
+    });
+
+    if (hitAnimationTimer > 0) {
+      hitAnimationTimer = Math.max(0, hitAnimationTimer - dt);
+      const progress = 1 - hitAnimationTimer / 0.95;
+      const recoil = Math.sin(progress * Math.PI);
+      const hitAvatar = hitPlayer === 1 ? p1Avatar : p2Avatar;
+      const basePos = hitPlayer === 1 ? P1_POS : P2_POS;
+      hitAvatar.position.x = basePos.x + hitDirection.x * 0.85 * recoil;
+      hitAvatar.position.z = basePos.z + hitDirection.z * 0.85 * recoil;
+      hitAvatar.position.y += 0.42 * recoil;
+      hitAvatar.rotation.x = 0.32 * recoil;
+      hitAvatar.rotation.z = (hitPlayer === 1 ? 1 : -1) * 0.75 * recoil;
+      if (hitAnimationTimer === 0) {
+        hitAvatar.position.copy(basePos);
+        hitAvatar.rotation.set(0, hitPlayer === 1 ? p1FacingYaw : p2FacingYaw, 0);
       }
     }
 
-    // Projectile flight
-    if (activeProjectile) {
-      projProgress += 0.045;
-      activeProjectile.position.lerpVectors(projStart, projEnd, projProgress);
-      activeProjectile.position.y += Math.sin(projProgress * Math.PI) * 1.1; // Arc trajectory
-      activeProjectile.rotation.x += 0.2;
-      activeProjectile.rotation.y += 0.2;
+    p1StunAnimationTimer = Math.max(0, p1StunAnimationTimer - dt);
+    p2StunAnimationTimer = Math.max(0, p2StunAnimationTimer - dt);
+    if (cutawayState === "IDLE" && hitAnimationTimer === 0) {
+      [[p1StunAnimationTimer, p1Avatar, P1_POS, 1], [p2StunAnimationTimer, p2Avatar, P2_POS, -1]].forEach(([timer, avatar, basePos, direction]) => {
+        if (timer <= 0) return;
+        const progress = 1 - timer / 1.5;
+        const wobble = Math.sin(progress * Math.PI * 9);
+        const stagger = Math.sin(progress * Math.PI);
+        avatar.position.x = basePos.x + direction * 0.16 * stagger;
+        avatar.position.y = basePos.y + Math.abs(wobble) * 0.16;
+        avatar.position.z = basePos.z + wobble * 0.08;
+        avatar.rotation.x = 0.12 + Math.abs(wobble) * 0.12;
+        avatar.rotation.z = wobble * 0.2;
+      });
+    }
 
-      if (projProgress >= 1) {
-        scene.remove(activeProjectile);
-        activeProjectile = null;
-        cameraShake = 0.6; // Trigger screen shake on hit
-        if (projCallback) projCallback();
+    if (cutawayState === "IDLE" && hitAnimationTimer === 0 && !endingAnimation) {
+      p1Avatar.rotation.y = p1FacingYaw;
+      p2Avatar.rotation.y = p2FacingYaw;
+    }
+
+    camera.position.lerp(targetCamPos, 0.12);
+    camera.lookAt(targetCamLook);
+
+    if (cutawayState !== "IDLE") {
+      cutawayTimer += dt;
+      animationStart.copy(currentAttacker === 1 ? P1_POS : P2_POS).add(animationOffset);
+      animationEnd.copy(currentAttacker === 1 ? P2_POS : P1_POS).add(animationOffset);
+      const attackerMesh = currentAttacker === 1 ? p1Avatar : p2Avatar;
+
+      if (cutawayState === "ZOOM_ATTACKER") {
+        const basePos = currentAttacker === 1 ? P1_POS : P2_POS;
+        const progress = Math.min(1, cutawayTimer / 0.72);
+        const facing = currentAttacker === 1 ? 1 : -1;
+        attackerLungeTarget.copy(basePos);
+        attackerLungeTarget.x += currentAttacker === 1 ? 0.42 : -0.42;
+        attackerLungeTarget.z += currentAttacker === 1 ? -0.38 : 0.38;
+
+        if (progress < 0.42) {
+          const windup = progress / 0.42;
+          attackerMesh.position.set(basePos.x, basePos.y - 0.12 * windup, basePos.z);
+          attackerMesh.rotation.x = 0.18 * windup;
+          attackerMesh.rotation.z = -0.12 * facing * windup;
+        } else {
+          const strike = (progress - 0.42) / 0.58;
+          const easedStrike = strike * strike * (3 - 2 * strike);
+          attackerMesh.position.lerpVectors(basePos, attackerLungeTarget, easedStrike);
+          attackerMesh.position.y += 0.28 * Math.sin(strike * Math.PI);
+          attackerMesh.rotation.x = 0.18 - 0.58 * easedStrike;
+          attackerMesh.rotation.z = -0.12 * facing * (1 - easedStrike);
+        }
+
+        if (progress >= 1) {
+          attackerMesh.position.copy(basePos);
+          attackerMesh.rotation.set(0, currentAttacker === 1 ? p1FacingYaw : p2FacingYaw, 0);
+          cutawayState = "BEAM_FLY";
+          cutawayTimer = 0;
+        }
+      } else if (cutawayState === "BEAM_FLY") {
+        const progress = Math.min(1, cutawayTimer / 0.45);
+        if (attackBeam) {
+          attackBeam.position.lerpVectors(animationStart, animationEnd, progress);
+          attackBeam.rotation.y += 0.25;
+        }
+        if (attackRing) {
+          attackRing.position.lerpVectors(animationStart, animationEnd, progress * 0.85);
+          attackRing.scale.setScalar(1 + progress * 1.5);
+        }
+
+        if (progress >= 1) {
+          if (attackBeam) { scene.remove(attackBeam); attackBeam = null; }
+          if (attackRing) { scene.remove(attackRing); attackRing = null; }
+
+          const flash = document.getElementById("hitFlash");
+          flash.style.opacity = "0.85";
+          setTimeout(() => { flash.style.opacity = "0"; }, 90);
+
+          defenderBlinkTimer = 0.65;
+          hitAnimationTimer = 0.95;
+          hitPlayer = currentAttacker === 1 ? 2 : 1;
+          hitDirection.copy(hitPlayer === 1 ? P1_POS : P2_POS)
+            .sub(hitPlayer === 1 ? P2_POS : P1_POS)
+            .setY(0)
+            .normalize();
+          cutawayState = "IMPACT_SHAKE";
+          cutawayTimer = 0;
+          if (onAttackComplete) { onAttackComplete(); onAttackComplete = null; }
+        }
+      } else if (cutawayState === "IMPACT_SHAKE") {
+        if (cutawayTimer < 0.45) {
+          camera.position.x += (Math.random() - 0.5) * 0.45;
+          camera.position.y += (Math.random() - 0.5) * 0.45;
+        }
+        if (cutawayTimer > 2.4) {
+          cutawayState = "IDLE";
+          targetCamPos.copy(DEFAULT_CAM_POS);
+          targetCamLook.copy(DEFAULT_CAM_LOOK);
+          document.getElementById("pkmnTextbox").style.display = "none";
+        }
       }
+    }
+
+    if (defenderBlinkTimer > 0) {
+      defenderBlinkTimer -= dt;
+      const defMesh = currentAttacker === 1 ? p2Avatar : p1Avatar;
+      defMesh.visible = Math.floor(defenderBlinkTimer * 24) % 2 === 0;
+      if (defenderBlinkTimer <= 0) defMesh.visible = true;
+    }
+
+    if (endingAnimation) {
+      endingElapsed += dt;
+      const { winner, loser, winnerBase, loserBase, winnerYaw, loserYaw } = endingAnimation;
+      const winnerAvatar = winner === 1 ? p1Avatar : p2Avatar;
+      const loserAvatar = loser === 1 ? p1Avatar : p2Avatar;
+      const progress = Math.min(1, endingElapsed / 1.25);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const celebration = Math.min(1, endingElapsed / 0.8);
+      const hop = Math.sin(celebration * Math.PI) * 0.85;
+
+      // The defeated avatar falls sideways and stays down; the winner faces the camera.
+      loserAvatar.position.set(
+        loserBase.x + (loser === 1 ? -0.35 : 0.35) * easeOut,
+        loserBase.y - 0.08 + 0.08 * (1 - easeOut),
+        loserBase.z
+      );
+      loserAvatar.rotation.set(0.12 * easeOut, loserYaw, (loser === 1 ? -1 : 1) * 1.42 * easeOut);
+
+      winnerAvatar.position.set(winnerBase.x, winnerBase.y + hop + 0.48 * easeOut, winnerBase.z);
+      winnerAvatar.rotation.set(-0.32 * easeOut, winnerYaw, 0.08 * easeOut);
+
+      camera.position.lerp(targetCamPos, 0.08);
+      camera.lookAt(targetCamLook);
     }
 
     renderer.render(scene, camera);
   }
   animate();
 
-  // --- GAME LOGIC & 30s TIMER ---
-  let customTime = 30;
+  // --- GAME STATE & 30-SECOND CUSTOMIZER ---
+  let customTime = 30, battleStarted = false;
   let p1Hp = 5, p2Hp = 5, currentRound = 0, roundLocked = false;
   let p1Stunned = false, p2Stunned = false;
   let p1Choices = [], p2Choices = [];
 
   const timerId = setInterval(() => {
     customTime--;
-    document.getElementById("topTimer").innerText = `⏱️ ${customTime}s`;
+    document.getElementById("topTimer").textContent = `⏱️ ${customTime}s`;
     if (customTime <= 0) {
       clearInterval(timerId);
       enterBattle();
@@ -573,23 +1079,20 @@
   }, 1000);
 
   function enterBattle() {
+    if (battleStarted) return;
     clearInterval(timerId);
     battleStarted = true;
-    camera.position.set(0, 4.2, 10.5);
-    camera.lookAt(0, 1.0, 0);
-
+    playGameCue("start");
     document.getElementById("customPanel").style.display = "none";
-    document.getElementById("battleHud").style.display = "flex";
+    document.getElementById("pkmnHud").style.display = "block";
     document.getElementById("battlePanel").style.display = "block";
-    document.getElementById("topTimer").innerText = "⚔️ 5 HP SUDDEN DEATH";
+    document.getElementById("topTimer").textContent = "⚔️ 5 HP BATTLE";
     document.getElementById("topTimer").style.background = "#2563eb";
 
-    document.getElementById("hudP1Name").innerText = document.getElementById("p1Name").value.trim() || "Player 1";
-    document.getElementById("hudP2Name").innerText = document.getElementById("p2Name").value.trim() || "Player 2";
-    document.getElementById("hudP1Move").innerText = "Move: " + document.getElementById("p1Move").value;
-    document.getElementById("hudP2Move").innerText = "Move: " + document.getElementById("p2Move").value;
+    document.getElementById("hudP1Name").textContent = (document.getElementById("p1Name").value.trim() || "DR. AMIR").toUpperCase();
+    document.getElementById("hudP2Name").textContent = (document.getElementById("p2Name").value.trim() || "DR. SARAH").toUpperCase();
 
-    questions.sort(() => Math.random() - 0.5);
+    shuffle(questions);
     loadRound();
   }
 
@@ -598,16 +1101,15 @@
     roundLocked = false;
     p1Stunned = false;
     p2Stunned = false;
-    document.getElementById("p1Stun").innerText = "";
-    document.getElementById("p2Stun").innerText = "";
-    document.getElementById("refStrip").style.display = "none";
+    document.getElementById("p1Stun").textContent = "";
+    document.getElementById("p2Stun").textContent = "";
 
     const qObj = questions[currentRound];
-    document.getElementById("qTitle").innerText = `ROUND ${currentRound + 1} — FIRST CORRECT ANSWER STRIKES!`;
-    document.getElementById("qText").innerText = qObj.q;
+    document.getElementById("qTitle").textContent = `ROUND ${currentRound + 1} — FASTEST CORRECT ANSWER ATTACKS FIRST!`;
+    document.getElementById("qText").textContent = qObj.q;
 
-    p1Choices = [...qObj.options].sort(() => Math.random() - 0.5);
-    p2Choices = [...qObj.options].sort(() => Math.random() - 0.5);
+    p1Choices = shuffle([...qObj.options]);
+    p2Choices = shuffle([...qObj.options]);
     if (JSON.stringify(p1Choices) === JSON.stringify(p2Choices)) p2Choices.reverse();
 
     const k1 = ["1", "2", "3", "4"];
@@ -633,7 +1135,10 @@
       roundLocked = true;
       document.querySelectorAll(".ans-btn").forEach(b => b.disabled = true);
 
-      launch3DAttack(player, () => {
+      const moveName = player === 1 ? document.getElementById("p1Move").value : document.getElementById("p2Move").value;
+
+      triggerPokemonCutaway(player, moveName, qObj.ref, () => {
+        playGameCue("damage");
         if (player === 1) {
           p2Hp = Math.max(0, p2Hp - 1);
           updateHp(2, p2Hp);
@@ -642,28 +1147,33 @@
           updateHp(1, p1Hp);
         }
 
-        const refStrip = document.getElementById("refStrip");
-        refStrip.innerText = qObj.ref;
-        refStrip.style.display = "block";
-
         if (p1Hp === 0 || p2Hp === 0) {
-          setTimeout(() => endGame(player), 1400);
+          setTimeout(() => endGame(player), 2500);
         } else {
           currentRound++;
-          setTimeout(loadRound, 2200);
+          setTimeout(loadRound, 2500);
         }
       });
     } else {
       if (player === 1) {
         p1Stunned = true;
-        document.getElementById("p1Stun").innerText = "❌ WRONG! Stunned 1.5s!";
-        setTimeout(() => { p1Stunned = false; document.getElementById("p1Stun").innerText = ""; }, 1500);
+        playGameCue("stun");
+        triggerWrongAnswerAnimation(1);
+        document.getElementById("p1Stun").textContent = "❌ WRONG! Stunned 1.5s!";
+        setTimeout(() => { p1Stunned = false; document.getElementById("p1Stun").textContent = ""; }, 1500);
       } else {
         p2Stunned = true;
-        document.getElementById("p2Stun").innerText = "❌ WRONG! Stunned 1.5s!";
-        setTimeout(() => { p2Stunned = false; document.getElementById("p2Stun").innerText = ""; }, 1500);
+        playGameCue("stun");
+        triggerWrongAnswerAnimation(2);
+        document.getElementById("p2Stun").textContent = "❌ WRONG! Stunned 1.5s!";
+        setTimeout(() => { p2Stunned = false; document.getElementById("p2Stun").textContent = ""; }, 1500);
       }
     }
+  }
+
+  function triggerWrongAnswerAnimation(player) {
+    if (player === 1) p1StunAnimationTimer = 1.5;
+    else p2StunAnimationTimer = 1.5;
   }
 
   function updateHp(player, hp) {
@@ -671,15 +1181,40 @@
     const txt = document.getElementById(player === 1 ? "p1HpTxt" : "p2HpTxt");
     bar.style.width = `${(hp / 5) * 100}%`;
     bar.style.background = hp <= 1 ? "#ef4444" : (hp <= 3 ? "#facc15" : "#22c55e");
-    txt.innerText = `HP: ${hp}/5`;
+    txt.textContent = `${hp} / 5`;
   }
 
   function endGame(winner) {
+    playGameCue("winner");
     document.getElementById("battlePanel").style.display = "none";
+    document.getElementById("pkmnTextbox").style.display = "none";
     document.getElementById("winnerPanel").style.display = "block";
-    const name = winner === 1 ? document.getElementById("hudP1Name").innerText : document.getElementById("hudP2Name").innerText;
-    document.getElementById("winHeadline").innerText = `🏆 ${name.toUpperCase()} WINS THE 3D AUDIT!`;
-    document.getElementById("winDesc").innerText = "Victory achieved under the Animals Act 1953 (Act 647) — mastering Section 38 Dog Licensing, Cat Exemptions, Quarantine Controls, and Sections 39–40 Rabies & Stray Dog Management.";
+
+    const loser = winner === 1 ? 2 : 1;
+    const name = winner === 1 ? document.getElementById("hudP1Name").textContent : document.getElementById("hudP2Name").textContent;
+    const winnerBase = (winner === 1 ? P1_POS : P2_POS).clone();
+    const loserBase = (loser === 1 ? P1_POS : P2_POS).clone();
+    const winnerAvatar = winner === 1 ? p1Avatar : p2Avatar;
+    const loserAvatar = loser === 1 ? p1Avatar : p2Avatar;
+    const cameraOffset = new THREE.Vector3(4.2, 3.3, 6.2);
+    targetCamPos.copy(winnerBase).add(cameraOffset);
+    targetCamLook.copy(winnerBase).add(new THREE.Vector3(0, 1.0, 0));
+
+    endingElapsed = 0;
+    endingAnimation = {
+      winner,
+      loser,
+      winnerBase,
+      loserBase,
+      winnerYaw: Math.atan2(targetCamPos.x - winnerBase.x, targetCamPos.z - winnerBase.z),
+      loserYaw: loserAvatar.rotation.y
+    };
+
+    const title = document.getElementById("victoryTitle");
+    title.textContent = `🏆 ${name} WINS!`;
+    title.style.display = "block";
+    document.getElementById("winHeadline").textContent = `🏆 ${name} WINS THE POKÉMON AUDIT!`;
+    document.getElementById("winDesc").textContent = "Mastered the Animals Act 1953 (Act 647) — Section 38 Dog Licensing, Cat Exemptions, Quarantine Controls, and Sections 39–40 Rabies & Stray Dog Management.";
   }
 
   document.addEventListener("keydown", (e) => {

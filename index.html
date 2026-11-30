@@ -179,7 +179,7 @@
     <div style="display:flex; align-items:center; gap:8px;">
       <button class="online-toggle" id="onlineToggle" type="button" onclick="toggleOnlinePanel()">🌐 Online Room</button>
       <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" onclick="toggleBattleMusic()">🎵 Music: Off</button>
-      <div class="timer-pill" id="topTimer">⏱️ 30s</div>
+      <div class="timer-pill" id="topTimer" style="display:none;"></div>
     </div>
   </div>
 
@@ -1145,20 +1145,11 @@
   animate();
 
   // --- GAME STATE & 30-SECOND CUSTOMIZER ---
-  let customTime = 30, battleStarted = false;
+  let battleStarted = false;
   let p1Hp = 5, p2Hp = 5, currentRound = 0, roundLocked = false;
   let p1Stunned = false, p2Stunned = false;
   let p1Choices = [], p2Choices = [];
   let botAnswerTimer = null;
-
-  const timerId = setInterval(() => {
-    customTime--;
-    document.getElementById("topTimer").textContent = `⏱️ ${customTime}s`;
-    if (customTime <= 0) {
-      clearInterval(timerId);
-      enterBattle();
-    }
-  }, 1000);
 
   function toggleBotMode() {
     const isBotMode = document.getElementById("gameMode").value === "bot";
@@ -1181,13 +1172,13 @@
 
   function enterBattle() {
     if (battleStarted) return;
-    clearInterval(timerId);
     battleStarted = true;
     playGameCue("start");
     document.getElementById("customPanel").style.display = "none";
     document.getElementById("pkmnHud").style.display = "block";
     document.getElementById("battlePanel").style.display = "block";
     document.getElementById("topTimer").textContent = "⚔️ 5 HP BATTLE";
+    document.getElementById("topTimer").style.display = "block";
     document.getElementById("topTimer").style.background = "#2563eb";
 
     document.getElementById("hudP1Name").textContent = (document.getElementById("p1Name").value.trim() || "DR. AMIR").toUpperCase();

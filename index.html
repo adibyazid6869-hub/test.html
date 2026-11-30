@@ -16,6 +16,24 @@
     .music-toggle { background: #334155; color: #f8fafc; border: 2px solid #64748b; border-radius: 20px; padding: 5px 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .music-toggle:hover { background: #475569; border-color: #38bdf8; }
     .music-toggle:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    .online-toggle { background: #0369a1; color: #fff; border: 2px solid #38bdf8; border-radius: 20px; padding: 5px 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .online-toggle:hover { background: #075985; }
+    .online-panel { display: none; padding: 20px; background: #0f172a; border-bottom: 2px solid #334155; }
+    .online-panel h3 { margin: 0 0 12px; color: #facc15; }
+    .online-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .online-card { padding: 14px; border: 2px solid #334155; border-radius: 12px; background: #1e293b; }
+    .online-card input { margin: 5px 0 10px; }
+    .online-btn { padding: 9px 14px; border: 0; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 900; cursor: pointer; }
+    .online-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .online-status { color: #cbd5e1; margin: 12px 0; line-height: 1.5; }
+    .room-code { color: #facc15; font: 900 1.7rem monospace; letter-spacing: 4px; }
+    .online-answers { display: grid; gap: 8px; margin: 12px 0; }
+    .online-answers button { width: 100%; padding: 12px; color: #f8fafc; text-align: left; background: #334155; border: 2px solid #64748b; border-radius: 8px; cursor: pointer; }
+    .online-answers button:hover:not(:disabled) { border-color: #38bdf8; background: #475569; }
+    .online-answers button:disabled { opacity: .6; cursor: not-allowed; }
+    .online-list { color: #cbd5e1; padding-left: 20px; }
+    .online-list li { margin: 4px 0; }
+    @media (max-width: 640px) { .online-grid { grid-template-columns: 1fr; } }
 
     /* 3D Viewport Container */
     .viewport-wrap { position: relative; width: 100%; height: 340px; background: #140824; overflow: hidden; }
@@ -110,6 +128,9 @@
 
     /* Customizer Panel */
     .custom-panel { padding: 14px 18px; background: #1e293b; border-top: 2px solid #334155; }
+    .mode-settings { display: flex; align-items: end; gap: 12px; margin-bottom: 14px; padding: 12px; background: #0f172a; border: 2px solid #334155; border-radius: 12px; }
+    .mode-settings > div { flex: 1; }
+    .mode-help { margin: 0 0 0 auto; color: #94a3b8; font-size: 0.78rem; line-height: 1.4; }
     .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .p-box { background: #0f172a; padding: 12px; border-radius: 12px; border: 2px solid #334155; }
     .p-box h3 { margin: 0 0 8px; font-size: 0.92rem; }
@@ -139,6 +160,15 @@
     /* Winner Screen */
     .winner-panel { display: none; padding: 24px; text-align: center; background: #0f172a; }
     .winner-panel h1 { color: #facc15; margin: 0 0 8px; font-size: 1.7rem; }
+    @media (max-width: 640px) {
+      .mode-settings { align-items: stretch; flex-direction: column; }
+      .mode-help { margin-left: 0; }
+      .pkmn-plate { width: min(235px, calc(100% - 36px)); }
+      .plate-bottom-right { bottom: 100px; }
+      .pkmn-textbox { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 12px; }
+      .pkmn-dialog-text { font-size: 0.56rem; }
+      .pkmn-law-badge { max-width: 100%; font-size: 0.7rem; }
+    }
   </style>
 </head>
 <body>
@@ -147,10 +177,40 @@
   <div class="top-bar">
     <h2>⚔️ ACT 647: 3D POKÉMON-STYLE VETERINARY BATTLE</h2>
     <div style="display:flex; align-items:center; gap:8px;">
+      <button class="online-toggle" id="onlineToggle" type="button" onclick="toggleOnlinePanel()">🌐 Online Room</button>
       <button class="music-toggle" id="musicToggle" type="button" aria-pressed="false" onclick="toggleBattleMusic()">🎵 Music: Off</button>
       <div class="timer-pill" id="topTimer">⏱️ 30s</div>
     </div>
   </div>
+
+  <section class="online-panel" id="onlinePanel" aria-label="Online multiplayer room">
+    <h3>🌐 Act 647 Online Quiz Room</h3>
+    <p class="online-status" id="onlineStatus">Set up Firebase in the multiplayer script, then host a room or join with a room code.</p>
+    <div class="online-grid" id="onlineSetup">
+      <div class="online-card">
+        <label for="onlineName">Your name</label>
+        <input id="onlineName" type="text" maxlength="18" value="Host">
+        <button class="online-btn" id="hostRoomBtn" type="button" onclick="hostOnlineRoom()">Create host room</button>
+      </div>
+      <div class="online-card">
+        <label for="joinName">Your name</label>
+        <input id="joinName" type="text" maxlength="18" value="Player">
+        <label for="joinCode">Room code</label>
+        <input id="joinCode" type="text" maxlength="5" placeholder="ABCDE" autocomplete="off">
+        <button class="online-btn" id="joinRoomBtn" type="button" onclick="joinOnlineRoom()">Join room</button>
+      </div>
+    </div>
+    <div id="onlineRoomView" style="display:none;">
+      <p>Your room code: <span class="room-code" id="onlineRoomCode"></span></p>
+      <p class="online-status" id="onlineQuestion"></p>
+      <div class="online-answers" id="onlineAnswers"></div>
+      <p class="online-status" id="onlineFeedback" aria-live="polite"></p>
+      <div id="onlineHostControls" style="display:none;"><button class="online-btn" id="startOnlineBtn" type="button" onclick="startOnlineQuiz()">Start quiz</button></div>
+      <h4>Players & scores</h4>
+      <ul class="online-list" id="onlinePlayers"></ul>
+      <button class="online-btn" type="button" onclick="leaveOnlineRoom()" style="background:#64748b;color:#fff;">Leave room</button>
+    </div>
+  </section>
 
   <!-- LIVE 3D WEBGL ARENA -->
   <div class="viewport-wrap" id="viewportWrap">
@@ -190,6 +250,24 @@
 
   <!-- PHASE 1: 30s 3D AVATAR CUSTOMIZER -->
   <div class="custom-panel" id="customPanel">
+    <div class="mode-settings">
+      <div>
+        <label for="gameMode">Game mode</label>
+        <select id="gameMode" onchange="toggleBotMode()">
+          <option value="pvp">Two players</option>
+          <option value="bot">Practise vs bot</option>
+        </select>
+      </div>
+      <div id="botDifficultyWrap" style="display:none;">
+        <label for="botDifficulty">Bot speed</label>
+        <select id="botDifficulty" onchange="updateBotDifficultyHelp()">
+          <option value="easy">Easy — slow (5–8 sec)</option>
+          <option value="medium" selected>Medium (2.5–4.5 sec)</option>
+          <option value="hard">Hard — fast (0.8–2 sec)</option>
+        </select>
+      </div>
+      <p class="mode-help" id="botDifficultyHelp">Choose two-player mode, or practise against a bot whose answer speed matches the selected difficulty.</p>
+    </div>
     <div class="custom-grid">
       <div class="p-box" style="border-color:#38bdf8;">
         <h3 style="color:#38bdf8;">🔵 PLAYER 1 (Keys: 1, 2, 3, 4)</h3>
@@ -234,7 +312,7 @@
         </div>
       </div>
 
-      <div class="p-box" style="border-color:#f43f5e;">
+      <div class="p-box" id="p2CustomBox" style="border-color:#f43f5e;">
         <h3 style="color:#f43f5e;">🔴 PLAYER 2 (Keys: 7, 8, 9, 0)</h3>
         <div class="row-2">
           <div>
@@ -294,7 +372,7 @@
         <div class="stun-txt" id="p1Stun"></div>
       </div>
       <div class="deck-col" style="border-color:#f43f5e;">
-        <div class="deck-head"><span style="color:#f43f5e;">PLAYER 2 MOVES</span><span>Press 7 - 0</span></div>
+        <div class="deck-head"><span id="p2DeckLabel" style="color:#f43f5e;">PLAYER 2 MOVES</span><span id="p2DeckKeys">Press 7 - 0</span></div>
         <div id="p2Deck"></div>
         <div class="stun-txt" id="p2Stun"></div>
       </div>
@@ -309,6 +387,9 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
   const questions = [
@@ -1068,6 +1149,7 @@
   let p1Hp = 5, p2Hp = 5, currentRound = 0, roundLocked = false;
   let p1Stunned = false, p2Stunned = false;
   let p1Choices = [], p2Choices = [];
+  let botAnswerTimer = null;
 
   const timerId = setInterval(() => {
     customTime--;
@@ -1077,6 +1159,25 @@
       enterBattle();
     }
   }, 1000);
+
+  function toggleBotMode() {
+    const isBotMode = document.getElementById("gameMode").value === "bot";
+    document.getElementById("botDifficultyWrap").style.display = isBotMode ? "block" : "none";
+    document.getElementById("p2CustomBox").style.display = isBotMode ? "none" : "block";
+    updateBotDifficultyHelp();
+  }
+
+  function updateBotDifficultyHelp() {
+    const difficulty = document.getElementById("botDifficulty").value;
+    const descriptions = {
+      easy: "Easy bot: waits 5–8 seconds before answering, giving you more time to think.",
+      medium: "Medium bot: answers after 2.5–4.5 seconds for a balanced practice match.",
+      hard: "Hard bot: answers after 0.8–2 seconds for a fast-paced challenge."
+    };
+    document.getElementById("botDifficultyHelp").textContent = document.getElementById("gameMode").value === "bot"
+      ? descriptions[difficulty]
+      : "Choose two-player mode, or practise against a bot whose answer speed matches the selected difficulty.";
+  }
 
   function enterBattle() {
     if (battleStarted) return;
@@ -1090,13 +1191,22 @@
     document.getElementById("topTimer").style.background = "#2563eb";
 
     document.getElementById("hudP1Name").textContent = (document.getElementById("p1Name").value.trim() || "DR. AMIR").toUpperCase();
-    document.getElementById("hudP2Name").textContent = (document.getElementById("p2Name").value.trim() || "DR. SARAH").toUpperCase();
+    const isBotMode = document.getElementById("gameMode").value === "bot";
+    document.getElementById("hudP2Name").textContent = isBotMode
+      ? "DVS BOT"
+      : (document.getElementById("p2Name").value.trim() || "DR. SARAH").toUpperCase();
+    document.getElementById("p2DeckLabel").textContent = isBotMode ? "BOT MOVES" : "PLAYER 2 MOVES";
+    document.getElementById("p2DeckKeys").textContent = isBotMode ? "Automatic" : "Press 7 - 0";
 
     shuffle(questions);
     loadRound();
   }
 
   function loadRound() {
+    if (botAnswerTimer) {
+      clearTimeout(botAnswerTimer);
+      botAnswerTimer = null;
+    }
     if (currentRound >= questions.length) currentRound = 0;
     roundLocked = false;
     p1Stunned = false;
@@ -1122,6 +1232,17 @@
     document.getElementById("p2Deck").innerHTML = p2Choices.map((opt, i) => `
       <button class="ans-btn" onclick="handleAnswer(2, ${i})"><span class="key-cap">${k2[i]}</span><span>${opt}</span></button>
     `).join("");
+
+    if (document.getElementById("gameMode").value === "bot") {
+      const speeds = { easy: [5000, 8000], medium: [2500, 4500], hard: [800, 2000] };
+      const [minDelay, maxDelay] = speeds[document.getElementById("botDifficulty").value];
+      const delay = minDelay + Math.random() * (maxDelay - minDelay);
+      document.getElementById("p2Stun").textContent = "🤖 Bot is thinking...";
+      botAnswerTimer = setTimeout(() => {
+        botAnswerTimer = null;
+        if (!roundLocked) handleAnswer(2, p2Choices.indexOf(qObj.correct));
+      }, delay);
+    }
   }
 
   function handleAnswer(player, idx) {
@@ -1133,7 +1254,12 @@
 
     if (picked === qObj.correct) {
       roundLocked = true;
+      if (botAnswerTimer) {
+        clearTimeout(botAnswerTimer);
+        botAnswerTimer = null;
+      }
       document.querySelectorAll(".ans-btn").forEach(b => b.disabled = true);
+      document.getElementById("p2Stun").textContent = "";
 
       const moveName = player === 1 ? document.getElementById("p1Move").value : document.getElementById("p2Move").value;
 
@@ -1231,6 +1357,283 @@
     camera.updateProjectionMatrix();
     renderer.setSize(wrap.clientWidth, wrap.clientHeight);
   });
+</script>
+<script>
+  // Replace these placeholders with the web app config from Firebase Console.
+  const firebaseConfig = {
+    apiKey: "AIzaSyD1cw1yhJNxoPgKQCeDVxREcT76j-Kvuik",
+    authDomain: "cp3g2-45bb6.firebaseapp.com",
+    databaseURL: "https://cp3g2-45bb6-default-rtdb.firebaseio.com",
+    projectId: "cp3g2-45bb6",
+    appId: "1:1013397402448:web:79040acd3abde9c60cf255"
+  };
+
+  let onlineAuth = null;
+  let onlineDb = null;
+  let onlineUid = null;
+  let onlineRoom = "";
+  let onlineIsHost = false;
+  let onlineRoomRef = null;
+  let onlineRoomListener = null;
+  let onlineHostTimer = null;
+  let onlineTransitionTimer = null;
+  let onlineProcessingRound = null;
+  let onlineAnswered = false;
+  let onlineBusy = false;
+
+  function toggleOnlinePanel() {
+    const panel = document.getElementById("onlinePanel");
+    const opening = panel.style.display !== "block";
+    panel.style.display = opening ? "block" : "none";
+    if (opening) connectOnlineFirebase();
+  }
+
+  async function connectOnlineFirebase() {
+    const status = document.getElementById("onlineStatus");
+    if (onlineUid) return;
+    if (!window.firebase || firebaseConfig.apiKey === "YOUR_API_KEY" || firebaseConfig.databaseURL.includes("YOUR_DATABASE_NAME")) {
+      status.textContent = "Add your Firebase web app config in the multiplayer script, enable Anonymous sign-in and Realtime Database, then set the database rules described below.";
+      return;
+    }
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      onlineAuth = firebase.auth();
+      onlineDb = firebase.database();
+      const credential = await onlineAuth.signInAnonymously();
+      onlineUid = credential.user.uid;
+      status.textContent = "Connected. Create a room or enter a code to join one.";
+    } catch (error) {
+      status.textContent = `Firebase connection failed: ${error.message}`;
+    }
+  }
+
+  function newRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  }
+
+  async function hostOnlineRoom() {
+    await connectOnlineFirebase();
+    if (!onlineUid || onlineBusy) return;
+    onlineBusy = true;
+    try {
+      const name = (document.getElementById("onlineName").value.trim() || "Host").slice(0, 18);
+      let code;
+      let ref;
+      do {
+        code = newRoomCode();
+        ref = onlineDb.ref(`rooms/${code}`);
+      } while ((await ref.once("value")).exists());
+      const player = { name, score: 0, joinedAt: Date.now() };
+      await ref.set({
+        hostUid: onlineUid,
+        state: { phase: "lobby", questionNumber: 0, scores: { [onlineUid]: 0 } },
+        players: { [onlineUid]: player },
+        answers: {}
+      });
+      openOnlineRoom(code, true);
+    } catch (error) {
+      document.getElementById("onlineStatus").textContent = `Could not create room: ${error.message}`;
+    } finally { onlineBusy = false; }
+  }
+
+  async function joinOnlineRoom() {
+    await connectOnlineFirebase();
+    if (!onlineUid || onlineBusy) return;
+    const code = document.getElementById("joinCode").value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(code)) {
+      document.getElementById("onlineStatus").textContent = "Enter a valid five-character room code.";
+      return;
+    }
+    onlineBusy = true;
+    try {
+      const ref = onlineDb.ref(`rooms/${code}`);
+      const snapshot = await ref.once("value");
+      if (!snapshot.exists() || snapshot.child("state/phase").val() !== "lobby") {
+        document.getElementById("onlineStatus").textContent = "Room not found, or the quiz has already started.";
+        return;
+      }
+      const name = (document.getElementById("joinName").value.trim() || "Player").slice(0, 18);
+      await ref.child(`players/${onlineUid}`).set({ name, score: 0, joinedAt: Date.now() });
+      await ref.child(`state/scores/${onlineUid}`).set(0);
+      openOnlineRoom(code, false);
+    } catch (error) {
+      document.getElementById("onlineStatus").textContent = `Could not join room: ${error.message}`;
+    } finally { onlineBusy = false; }
+  }
+
+  function openOnlineRoom(code, isHost) {
+    if (onlineRoomListener && onlineRoomRef) onlineRoomRef.off("value", onlineRoomListener);
+    clearInterval(onlineHostTimer);
+    clearTimeout(onlineTransitionTimer);
+    onlineRoom = code;
+    onlineIsHost = isHost;
+    onlineProcessingRound = null;
+    onlineAnswered = false;
+    onlineRoomRef = onlineDb.ref(`rooms/${code}`);
+    document.getElementById("onlineSetup").style.display = "none";
+    document.getElementById("onlineRoomView").style.display = "block";
+    document.getElementById("onlineRoomCode").textContent = code;
+    document.getElementById("onlineHostControls").style.display = isHost ? "block" : "none";
+    document.getElementById("onlineStatus").textContent = isHost ? "Share this code with players joining from their phones." : "You joined the room. Wait for the host to start the quiz.";
+    onlineRoomListener = snapshot => renderOnlineRoom(snapshot.val());
+    onlineRoomRef.on("value", onlineRoomListener, error => {
+      document.getElementById("onlineStatus").textContent = `Room sync failed: ${error.message}`;
+    });
+    if (isHost) onlineHostTimer = setInterval(processOnlineHost, 400);
+  }
+
+  function renderOnlineRoom(room) {
+    if (!room || !room.state) return;
+    const state = room.state;
+    const players = room.players || {};
+    const sorted = Object.entries(players).sort((a, b) => (Number((state.scores || {})[b[0]]) || 0) - (Number((state.scores || {})[a[0]]) || 0));
+    document.getElementById("onlinePlayers").innerHTML = sorted.map(([uid, player]) => `<li>${escapeOnlineText(player.name)} — ${Number((state.scores || {})[uid]) || 0} pts${uid === room.hostUid ? " (host)" : ""}</li>`).join("") || "<li>Waiting for players…</li>";
+    const questionEl = document.getElementById("onlineQuestion");
+    const answersEl = document.getElementById("onlineAnswers");
+    const feedback = document.getElementById("onlineFeedback");
+    const startBtn = document.getElementById("startOnlineBtn");
+    startBtn.disabled = !onlineIsHost || Object.keys(players).length < 2 || state.phase !== "lobby";
+
+    if (state.phase === "lobby") {
+      questionEl.textContent = onlineIsHost ? "At least one other player must join before you start." : "Waiting for the host to start…";
+      answersEl.innerHTML = "";
+      feedback.textContent = "";
+    } else if (state.phase === "question") {
+      const q = questions[state.questionId];
+      if (!q) return;
+      questionEl.textContent = `Question ${state.questionNumber + 1} of ${state.totalQuestions}: ${q.q}`;
+      const remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+      feedback.textContent = onlineAnswered ? "Answer locked in — waiting for the round to finish." : `Choose an answer. ${remaining}s remaining.`;
+      answersEl.innerHTML = (state.optionOrder || []).map((optionIndex, displayIndex) => `<button type="button" ${onlineAnswered || onlineIsHost ? "disabled" : ""} onclick="submitOnlineAnswer(${optionIndex})">${String.fromCharCode(65 + displayIndex)}. ${escapeOnlineText(q.options[optionIndex])}</button>`).join("");
+      if (room.answers && room.answers[onlineUid]) {
+        onlineAnswered = true;
+        answersEl.querySelectorAll("button").forEach(button => { button.disabled = true; });
+      }
+      if (onlineIsHost) processOnlineHost();
+    } else if (state.phase === "results") {
+      questionEl.textContent = state.correctText ? `Correct answer: ${state.correctText}` : "Round complete.";
+      answersEl.innerHTML = "";
+      const myAnswer = (room.answers || {})[onlineUid];
+      feedback.textContent = myAnswer ? (myAnswer.choice === state.correctOption ? "Correct! Points awarded based on answer speed." : "Not quite—watch the leaderboard.") : "Time is up!";
+    } else if (state.phase === "finished") {
+      questionEl.textContent = "Quiz complete! Final scores are shown below.";
+      answersEl.innerHTML = "";
+      feedback.textContent = sorted.length ? `Winner: ${escapeOnlineText((players[sorted[0][0]] || {}).name || "Player")}!` : "Quiz complete.";
+    }
+  }
+
+  function escapeOnlineText(value) {
+    return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  }
+
+  async function startOnlineQuiz() {
+    if (!onlineIsHost || !onlineRoomRef) return;
+    const order = shuffle(questions.map((_, index) => index));
+    await onlineRoomRef.child("answers").set({});
+    await onlineRoomRef.child("state").update({
+      phase: "question", questionNumber: 0, questionId: order[0], questionOrder: order,
+      totalQuestions: order.length, optionOrder: shuffle(questions[order[0]].options.map((_, index) => index)),
+      deadline: Date.now() + 20000, scores: Object.fromEntries(Object.keys((await onlineRoomRef.child("players").once("value")).val() || {}).map(uid => [uid, 0]))
+    });
+    onlineAnswered = false;
+  }
+
+  async function submitOnlineAnswer(choice) {
+    if (!onlineRoomRef || onlineIsHost || onlineAnswered) return;
+    onlineAnswered = true;
+    document.getElementById("onlineAnswers").querySelectorAll("button").forEach(button => { button.disabled = true; });
+    try {
+      await onlineRoomRef.child(`answers/${onlineUid}`).set({ choice, answeredAt: Date.now() });
+      document.getElementById("onlineFeedback").textContent = "Answer submitted — waiting for the round to finish.";
+    } catch (error) {
+      onlineAnswered = false;
+      document.getElementById("onlineFeedback").textContent = `Answer could not be submitted: ${error.message}`;
+    }
+  }
+
+  async function processOnlineHost() {
+    if (!onlineIsHost || !onlineRoomRef || !onlineRoom) return;
+    try {
+      const snapshot = await onlineRoomRef.once("value");
+      const room = snapshot.val();
+      const state = room && room.state;
+      if (!state) return;
+      if (state.phase === "results" && !onlineTransitionTimer) {
+        onlineTransitionTimer = setTimeout(advanceOnlineQuestion, 3500);
+        return;
+      }
+      if (state.phase !== "question") return;
+      const roundKey = `${state.questionNumber}:${state.deadline}`;
+      if (onlineProcessingRound === roundKey) return;
+      const answers = room.answers || {};
+      const players = room.players || {};
+      const allAnswered = Object.keys(players).length > 0 && Object.keys(players).every(uid => answers[uid]);
+      if (!allAnswered && Date.now() < state.deadline) return;
+      onlineProcessingRound = roundKey;
+      const q = questions[state.questionId];
+      if (!q) return;
+      const correctOption = q.options.indexOf(q.correct);
+      const scores = { ...(state.scores || {}) };
+      Object.entries(answers).forEach(([uid, answer]) => {
+        if (answer && answer.choice === correctOption) {
+          const timeLeft = Math.max(0, state.deadline - Number(answer.answeredAt || state.deadline));
+          scores[uid] = (Number(scores[uid]) || 0) + 500 + Math.round(timeLeft / 40);
+        }
+      });
+      await onlineRoomRef.child("answers").set(answers);
+      await onlineRoomRef.child("state").update({ phase: "results", correctOption, correctText: q.correct, scores });
+      onlineProcessingRound = null;
+    } catch (error) {
+      document.getElementById("onlineStatus").textContent = `Host sync error: ${error.message}`;
+    }
+  }
+
+  async function advanceOnlineQuestion() {
+    onlineTransitionTimer = null;
+    if (!onlineIsHost || !onlineRoomRef) return;
+    const snapshot = await onlineRoomRef.child("state").once("value");
+    const state = snapshot.val();
+    if (!state || state.phase !== "results") return;
+    const nextNumber = state.questionNumber + 1;
+    if (nextNumber >= state.totalQuestions) {
+      await onlineRoomRef.child("state").update({ phase: "finished" });
+      return;
+    }
+    const nextId = state.questionOrder[nextNumber];
+    await onlineRoomRef.child("answers").set({});
+    onlineAnswered = false;
+    onlineProcessingRound = null;
+    await onlineRoomRef.child("state").update({
+      phase: "question", questionNumber: nextNumber, questionId: nextId,
+      optionOrder: shuffle(questions[nextId].options.map((_, index) => index)),
+      deadline: Date.now() + 20000, correctOption: null, correctText: null
+    });
+  }
+
+  async function leaveOnlineRoom() {
+    clearInterval(onlineHostTimer);
+    clearTimeout(onlineTransitionTimer);
+    if (onlineRoomListener && onlineRoomRef) onlineRoomRef.off("value", onlineRoomListener);
+    if (onlineRoomRef && onlineUid) {
+      try {
+        if (onlineIsHost) await onlineRoomRef.remove();
+        else {
+          await onlineRoomRef.child(`players/${onlineUid}`).remove();
+          await onlineRoomRef.child(`state/scores/${onlineUid}`).remove();
+          await onlineRoomRef.child(`answers/${onlineUid}`).remove();
+        }
+      } catch (error) { console.warn("Could not cleanly leave room:", error); }
+    }
+    onlineRoomRef = null;
+    onlineRoomListener = null;
+    onlineRoom = "";
+    onlineIsHost = false;
+    onlineAnswered = false;
+    document.getElementById("onlineSetup").style.display = "grid";
+    document.getElementById("onlineRoomView").style.display = "none";
+    document.getElementById("onlineStatus").textContent = "You left the room. Create a room or join with a code.";
+  }
 </script>
 </body>
 </html>
